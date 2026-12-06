@@ -38,6 +38,8 @@ const BOX='https://script.google.com/macros/s/AKfycbzPc7p22qHu8R8LD8IDLs9zvp85Tp
 const NAMES=['Patricia','Lucía','Lidia','Martina','Noemi'];
 const NOPIN=true; // MODO PRUEBA: sin PIN. Poner false para reactivar el PIN.
 const view=h=>{$('#v').innerHTML=h};
+const nid=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const iid=it=>{if(it.id)return it.id;const s=(it.title||'')+'|'+(it.body||'')+'|'+(it.file||'');let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return 'h'+(h>>>0).toString(16)};
 const bar=(t,back,extra)=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:.4rem;margin-bottom:.4rem"><h2 style="margin:.2rem 0;color:#b5486a;font-size:1.25rem">${t}</h2><span style="display:flex;gap:.4rem">${back?'<button class="sec" id="c" style="width:auto;min-height:44px;min-width:44px;padding:.4rem 1rem;font-size:.9rem;margin:0">Volver</button>':''}${extra||''}</span></div>`;
 
 const msg=(t,c)=>{const m=$('#m');if(m){m.textContent=t;m.className='msg '+(c||'')}};
@@ -85,11 +87,27 @@ function home(){
  $('#n1').onclick=editor;$('#n2').onclick=mensajes;$('#n4').onclick=llaves;$('#n5').onclick=bienvenida;list()
 }
 async function list(){const b=$('#b');b.innerHTML='<p>Cargando…</p>';try{const st=await load();
- b.innerHTML=`<p><small>Web: <a href="${SITE}">${SITE}</a></small></p>`+st.zones.map((z,zi)=>`<h3>${esc(z.c.zone)} <a href="${SITE}#${encodeURIComponent(S.zones[zi].k)}" target="_blank" style="font-size:.8rem;font-weight:normal">Abrir su zona ↗</a></h3>`+(z.c.items.map((it,i)=>`<div class="card"><b>${esc(it.title||'(sin título)')}</b> <small>${it.type}</small><pre>${esc((it.body||'').slice(0,160))}</pre><button class="del" data-z="${zi}" data-i="${i}">Quitar</button></div>`).join('')||'<p><small>Sin entradas.</small></p>')).join('');
- b.querySelectorAll('.del').forEach(x=>x.onclick=async()=>{if(!confirm('¿Quitar esta entrada de la web?'))return;try{msg('Publicando…');const st=await load();st.zones[+x.dataset.z].c.items.splice(+x.dataset.i,1);await saveAll(st,'Actualizar');msg('Hecho','ok');list()}catch(e){msg(e.message,'err')}})
+ let EV=[],V2=false;try{const r=await (await fetch(BOX+'?k='+BOXR,{cache:'no-store'})).json();if(r.ok){V2=r.v===2;EV=(r.e||[]).slice().sort((x,y)=>x.ts<y.ts?-1:1)}}catch(e){}
+ const info=(zn,id)=>{let read=null,state='';for(const e of EV){let o;try{o=JSON.parse(e.d)}catch(x){continue}if(o.zn!==zn)continue;
+   if(e.t==='r'&&o.ids&&o.ids.includes(id)&&!read)read=e.ts;
+   if(o.id===id){state=e.t==='x'?'x':e.t==='k'?'k':''}}return {read,state}};
+ const fmt=t=>t?new Date(t).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+ const stat=(zn,it)=>{if(!V2)return '<small>Estado de lectura: disponible cuando se actualice el buzón.</small>';const i=info(zn,iid(it));
+   return '<small>'+(i.state==='x'?'🗑️ La quitó de su página':i.read?'👁️ Leída el '+fmt(i.read):'⚪ Sin leer')+(i.state==='k'?' · ♥ La guardó':'')+'</small>'};
+ const ico=it=>it.type==='image'?'📷 ':it.type==='audio'?'🎙️ ':'';
+ const row=(zn,it,extra)=>`<div class="card"><small>${it.ts?fmt(it.ts)+' · ':''}${ico(it)}</small><b>${esc(it.title||'')}</b>${it.body?`<pre style="white-space:pre-wrap">${esc((it.body||'').slice(0,160))}</pre>`:''}<div>${extra||''}</div></div>`;
+ b.innerHTML=`<p><small>Web: <a href="${SITE}">${SITE}</a></small></p>`+st.zones.map((z,zi)=>{const zn=z.c.zone,items=z.c.items,arch=z.c.arch||[];
+  const head=`<h3>${esc(zn)} <a href="${SITE}#${encodeURIComponent(S.zones[zi].k)}" target="_blank" style="font-size:.8rem;font-weight:normal">Abrir su zona ↗</a></h3>`;
+  if(!items.length&&!arch.length)return head+'<p><small>Sin entradas.</small></p>';
+  const last=items[0];
+  const lastHtml=last?`<small>Última entrada</small>`+row(zn,last,stat(zn,last)):'<p><small>Sin entradas activas.</small></p>';
+  const all=items.map((it,i)=>row(zn,it,stat(zn,it)+` <button class="del sec" data-z="${zi}" data-i="${i}" style="width:auto;min-height:44px;padding:.3rem .9rem">Quitar de la web</button>`)).join('')+arch.map(it=>row(zn,it,'<small>📁 Quitada de la web por ti (guardada en el registro)</small>')).join('');
+  return head+lastHtml+`<details><summary>Registro completo (${items.length+arch.length})</summary>${all}</details>`}).join('');
+ b.querySelectorAll('.del').forEach(x=>x.onclick=async()=>{if(!confirm('¿Quitar esta entrada de la web? Queda guardada en tu registro.'))return;try{msg('Publicando…');const st=await load();const zz=st.zones[+x.dataset.z];const [it]=zz.c.items.splice(+x.dataset.i,1);zz.c.arch=zz.c.arch||[];zz.c.arch.unshift(it);await saveAll(st,'Actualizar');msg('Hecho','ok');list()}catch(e){msg(e.message,'err')}})
 }catch(e){b.innerHTML='<button class="sec" id="fx">Corregir token o llaves</button>';$('#fx').onclick=()=>{if(confirm('Se borran los datos de este móvil y se vuelven a escribir.')){localStorage.removeItem('dv2');S=null;lock()}};msg(e.message,'err')}}
+
 function editor(emb){
- const vw=emb?(h=>{$('#ed').innerHTML=h}):view;vw(`${emb?'':bar('Nueva entrada',1)}<div class="card"><h3 style="margin:0 0 .5rem">Escribir en la web</h3><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="7" placeholder="Lo que quieras contarles"></textarea><p><small>Puedes mandar texto, fotos y audio a la vez: todo se publica junto con un solo botón.</small></p><label>📷 Fotos (una o varias)<input id="ph" type="file" accept="image/*" multiple></label><img id="pv" hidden style="max-width:100%;border-radius:8px;margin:.3rem 0"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><p><small>¿Ya tienes un audio guardado? <input id="af" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></small></p><button id="p">Publicar</button><p id="m" class="msg"></p><small style="color:#aaa">v17</small></div>`);
+ const vw=emb?(h=>{$('#ed').innerHTML=h}):view;vw(`${emb?'':bar('Nueva entrada',1)}<div class="card"><h3 style="margin:0 0 .5rem">Escribir en la web</h3><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="7" placeholder="Lo que quieras contarles"></textarea><p><small>Puedes mandar texto, fotos y audio a la vez: todo se publica junto con un solo botón.</small></p><label>📷 Fotos (una o varias)<input id="ph" type="file" accept="image/*" multiple></label><img id="pv" hidden style="max-width:100%;border-radius:8px;margin:.3rem 0"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><p><small>¿Ya tienes un audio guardado? <input id="af" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></small></p><button id="p">Publicar</button><p id="m" class="msg"></p><small style="color:#aaa">v18</small></div>`);
  if($('#c'))$('#c').onclick=home;
  let RB=null,RC=null;
  $('#ph').onchange=()=>{const f=$('#ph').files[0];if(f){$('#pv').src=URL.createObjectURL(f);$('#pv').hidden=false}else $('#pv').hidden=true};
@@ -108,13 +126,13 @@ function editor(emb){
  $('#p').onclick=async()=>{const title=$('#t').value.trim(),body=$('#x').value.trim(),imgs=[...$('#ph').files],img=imgs[0],au=RB||$('#af').files[0],zi=+$('#z').value;
   if(!title&&!body&&!img&&!au)return msg('Escribe algo, o añade foto o audio','err');
   $('#p').disabled=true;try{msg('Publicando…');const st=await load();const z=st.zones[zi];const items=[];
-   if(title||body||img){const it={type:'text',title,body};
+   if(title||body||img){const it={type:'text',title,body,id:nid(),ts:Date.now()};
     if(img){it.type='image';it.mime='image/jpeg';it.file=await put(z,await shrink(img))}
     items.push(it)}
-   for(const f of imgs.slice(1))items.push({type:'image',title:'',body:'',mime:'image/jpeg',file:await put(z,await shrink(f))});
+   for(const f of imgs.slice(1))items.push({type:'image',title:'',body:'',mime:'image/jpeg',id:nid(),ts:Date.now(),file:await put(z,await shrink(f))});
    if(au){if(au.size>25e6)throw new Error('Audio demasiado grande (máx. 25 MB)');const nm=(au.name||'').toLowerCase();let mime=au.type||'';
     if(!mime.startsWith('audio/'))mime=/\.mp3$/.test(nm)?'audio/mpeg':/\.wav$/.test(nm)?'audio/wav':'audio/mp4';
-    const it={type:'audio',title:'',body:'',mime};it.file=await put(z,await au.arrayBuffer());items.push(it)}
+    const it={type:'audio',title:'',body:'',mime,id:nid(),ts:Date.now()};it.file=await put(z,await au.arrayBuffer());items.push(it)}
    z.c.items.unshift(...items);await saveAll(st,'Actualizar');msg('Publicado en '+z.c.zone+'. La web se actualiza en 1 o 2 minutos.','ok');setTimeout(emb?()=>editor(true):home,2500)
   }catch(e){msg(e.message,'err');$('#p').disabled=false}}
 }
@@ -162,7 +180,7 @@ function mensajes(){
    const ra=$('#ra2');if(ra)ra.onclick=()=>{const L=rd();items.forEach(i=>L.add(i.id));wr(L);draw()}};
   draw()
  }catch(e){ml.innerHTML='<p class="msg err">'+esc(e.message)+'</p>'}})()}
-$('#ver').textContent='v17 sin PIN';
+$('#ver').textContent='v18 sin PIN';
 $('#upd').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
  location.replace(location.pathname+'?v='+Date.now())};
 lock();
