@@ -150,7 +150,7 @@ async function bienvenida(){
 }
 
 function llaves(){
- view(`${bar('Llaves',1)}<div class="card"><b>Cambiar la llave de una zona</b><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="nk" type="password" placeholder="Nueva llave (mínimo 8 letras)">${NOPIN?'':'<input id="pin" type="password" inputmode="numeric" placeholder="Tu PIN">'}<button id="go">Cambiar llave</button><p id="m" class="msg"></p><p><button class="sec" data-upd="1">🔄 Actualizar app</button> <small>v23</small></p><small>Cuando ella quiera otra llave, se la cambias aquí y le dices la nueva. Las fotos y audios se vuelven a cifrar solos.</small></div>`);
+ view(`${bar('Llaves',1)}<div class="card"><b>Cambiar la llave de una zona</b><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="nk" type="password" placeholder="Nueva llave (mínimo 8 letras)">${NOPIN?'':'<input id="pin" type="password" inputmode="numeric" placeholder="Tu PIN">'}<button id="go">Cambiar llave</button><p id="m" class="msg"></p><p><button class="sec" data-upd="1">🔄 Actualizar app</button> <small>v24</small></p><small>Cuando ella quiera otra llave, se la cambias aquí y le dices la nueva. Las fotos y audios se vuelven a cifrar solos.</small></div>`);
  $('#c').onclick=home;
  $('#go').onclick=async()=>{const zi=+$('#z').value,nk=$('#nk').value,pin=NOPIN?'':$('#pin').value;if(norm(nk).length<8)return msg('Mínimo 8 letras','err');
   if(S.zones.some((z,i)=>i!==zi&&norm(z.k)===norm(nk)))return msg('Esa llave ya la usa otra zona','err');
@@ -170,14 +170,16 @@ function mensajes(){
   const r=await (await fetch(BOX+'?k='+BOXR,{cache:'no-store'})).json();if(!r.ok)throw new Error('Buzón: '+(r.e||'error'));
   const items=[];
   for(const m of r.m){for(const z of st.zones.filter(x=>x.c.box)){
-   try{const p=JSON.parse(dec.decode(await open(z.k,b64d(m.d))));items.push({ts:m.ts,z:z.c.zone,p,id:p.u||(m.z+m.ts)});break}catch(e){}}}
-  items.sort((a,b)=>a.ts<b.ts?1:-1);const vistos=new Set();for(let i=items.length-1;i>=0;i--){const u=items[i].p.u;if(!u)continue;if(vistos.has(u))items.splice(i,1);else vistos.add(u)}
+   try{const p=JSON.parse(dec.decode(await open(z.k,b64d(m.d))));items.push({ts:m.ts,z:z.c.zone,p,id:p.u||(m.z+m.ts),sids:[m.id]});break}catch(e){}}}
+  items.sort((a,b)=>a.ts<b.ts?1:-1);const vistos=new Map();for(let i=items.length-1;i>=0;i--){const u=items[i].p.u;if(!u)continue;if(vistos.has(u)){vistos.get(u).sids.push(...items[i].sids);items.splice(i,1)}else vistos.set(u,items[i])}
+  const BK='dborr';const bl=()=>{try{return new Set(JSON.parse(localStorage.getItem(BK)||'[]'))}catch(e){return new Set()}};{const B=bl();for(let i=items.length-1;i>=0;i--)if(B.has(items[i].id))items.splice(i,1)}
   if(!items.length){ml.innerHTML='<p>No hay mensajes todavía.</p>';return}
   const draw=()=>{const L=rd();const un=items.filter(i=>!L.has(i.id)),re=items.filter(i=>L.has(i.id));
    $('#cn').textContent=un.length?'· '+un.length+' sin leer':'· todo leído';
-   const card=(it,l)=>`<div class="card" style="${l?'':'border-left:4px solid #b5486a'}"><small>${l?'':'● '}${esc(it.z)} · ${new Date(it.ts).toLocaleString('es-ES')}</small>${it.p.m?`<pre>${esc(it.p.m)}</pre>`:''}${it.p.i?`<img src="${it.p.i}">`:''}${it.p.a?`<audio controls src="${it.p.a}"></audio>`:''}<button class="sec rb" data-id="${esc(it.id)}">${l?'Marcar como no leído':'Marcar como leído'}</button></div>`;
+   const card=(it,l)=>`<div class="card" style="${l?'':'border-left:4px solid #b5486a'}"><small>${l?'':'● '}${esc(it.z)} · ${new Date(it.ts).toLocaleString('es-ES')}</small>${it.p.m?`<pre>${esc(it.p.m)}</pre>`:''}${it.p.i?`<img src="${it.p.i}">`:''}${it.p.a?`<audio controls src="${it.p.a}"></audio>`:''}<button class="sec rb" data-id="${esc(it.id)}">${l?'Marcar como no leído':'Marcar como leído'}</button> <button class="sec bd" data-id="${esc(it.id)}" style="color:#a33;border-color:#a33">Borrar</button></div>`;
    ml.innerHTML=(un.length?'<h3>Sin leer</h3><button class="sec" id="ra2">Marcar todos como leídos</button>'+un.map(i=>card(i,0)).join(''):'<p>No hay mensajes sin leer.</p>')+(re.length?'<h3>Leídos</h3>'+re.map(i=>card(i,1)).join(''):'');
    ml.querySelectorAll('.rb').forEach(b=>b.onclick=()=>{const L=rd();if(L.has(b.dataset.id))L.delete(b.dataset.id);else L.add(b.dataset.id);wr(L);draw()});
+   ml.querySelectorAll('.bd').forEach(b=>b.onclick=async()=>{const it=items.find(x=>x.id===b.dataset.id);if(!it)return;if(!confirm('¿Borrar este mensaje por completo? No se puede deshacer.'))return;b.disabled=true;b.textContent='Borrando…';let ok=false;try{const r=await (await fetch(BOX+'?k='+BOXR+'&del='+encodeURIComponent(it.sids.join(',')),{cache:'no-store'})).json();ok=r&&typeof r.del==='number'}catch(e){}const B=bl();B.add(it.id);localStorage.setItem(BK,JSON.stringify([...B].slice(-2000)));items.splice(items.indexOf(it),1);draw();alert(ok?'Borrado del buzón.':'Ocultado solo en este móvil. El buzón todavía lo guarda: falta actualizar el script.')});
    const ra=$('#ra2');if(ra)ra.onclick=()=>{const L=rd();items.forEach(i=>L.add(i.id));wr(L);draw()}};
   draw()
  }catch(e){ml.innerHTML='<p class="msg err">'+esc(e.message)+'</p>'}})()}
