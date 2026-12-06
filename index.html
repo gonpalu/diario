@@ -32,13 +32,15 @@ const msg=(t,c)=>{const m=$('#m');if(m){m.textContent=t;m.className='msg '+(c||'
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function lock(){
  const st=localStorage.getItem('dv2');
- if(!st){view(`<div class="card"><b>Primera vez</b><p>Elige un PIN para esta app (4 a 8 cifras).</p><input id="pin" type="password" inputmode="numeric" placeholder="PIN"><p>Token de GitHub (solo repositorio flores):</p><input id="tok" type="password" placeholder="github_pat_..."><p>Una palabra llave distinta para cada una:</p>${NAMES.map((n,i)=>`<input id="k${i}" type="password" placeholder="Llave de ${n}">`).join('')}<input id="old" type="hidden" value=""><button id="go">Guardar</button><p id="m" class="msg"></p></div>`);
+ if(!st){view(`<div class="card"><b>Primera vez</b><p>Elige un PIN para esta app (4 a 8 cifras). Las llaves se ven mientras las escribes, para que no haya erratas.</p><input id="pin" type="password" inputmode="numeric" placeholder="PIN"><p>Token de GitHub (solo repositorio flores):</p><input id="tok" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..."><p>Una palabra llave distinta para cada una:</p>${NAMES.map((n,i)=>`<input id="k${i}" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Llave de ${n}">`).join('')}<input id="old" type="hidden" value=""><button id="go">Guardar</button><p id="m" class="msg"></p></div>`);
   $('#go').onclick=async()=>{const p=$('#pin').value,t=$('#tok').value.trim(),ks=NAMES.map((n,i)=>$('#k'+i).value);
    if(p.length<4||!t||ks.some(x=>norm(x).length<8))return msg('Faltan datos. Cada llave, mínimo 8 letras.','err');
    if(new Set(ks.map(norm)).size<4)return msg('Las cuatro llaves tienen que ser distintas','err');
+   msg('Comprobando…');S={token:t,zones:NAMES.map((n,i)=>({n,k:ks[i]})),old:$('#old').value};
+   try{await load()}catch(e){S=null;return msg(e.message+'. Revisa lo que has escrito (se ven las letras).','err')}
    const salt=crypto.getRandomValues(new Uint8Array(16));const k=await pk(p,salt);
-   const c=await seal(k,enc.encode(JSON.stringify({token:t,zones:NAMES.map((n,i)=>({n,k:ks[i]})),old:$('#old').value})));
-   localStorage.setItem('dv2',JSON.stringify({s:b64e(salt),c:b64e(c)}));S={token:t,zones:NAMES.map((n,i)=>({n,k:ks[i]})),old:$('#old').value};home()}
+   const c=await seal(k,enc.encode(JSON.stringify(S)));
+   localStorage.setItem('dv2',JSON.stringify({s:b64e(salt),c:b64e(c)}));home()}
  }else{
   view(`<div class="card"><p>PIN</p><input id="pin" type="password" inputmode="numeric" autofocus><button id="go">Entrar</button><p id="m" class="msg"></p><button class="sec" id="rs">Borrar datos del móvil</button><small>Si olvidas el PIN, hay que volver a poner token y llaves.</small></div>`);
   $('#rs').onclick=()=>{if(confirm('¿Borrar token y llaves de este móvil?')){localStorage.removeItem('dv2');lock()}};
@@ -55,7 +57,8 @@ async function load(){const f=await gh('data.json');const meta=JSON.parse(dec.de
   let old;try{old=await readZone(meta,S.old)}catch(e){throw new Error('La llave actual de la web no es la que guardaste. Borra datos y vuelve a empezar.')}
   zones=[];for(const z of S.zones){zones.push(await newZone(z.n,z.k,{title:'Hola',intro:'Esta es mi página. Aquí voy a ir dejando cosas para ti. Entra cuando quieras. Abajo puedes escribirme si te apetece.',mailbox:old.c.mailbox}))}
   const st={sha:f.sha,zones};await saveAll(st,'Cuatro zonas');const f2=await gh('data.json');st.sha=f2.sha;return st}
- zones=[];for(let i=0;i<S.zones.length;i++){try{zones.push(await readZone(meta.zones[i],S.zones[i].k))}catch(e){throw new Error('La llave de '+S.zones[i].n+' no abre su zona')}}
+ zones=[];const bad=[];for(let i=0;i<S.zones.length;i++){try{zones.push(await readZone(meta.zones[i],S.zones[i].k))}catch(e){bad.push(S.zones[i].n)}}
+ if(bad.length)throw new Error((bad.length>1?'Las llaves de ':'La llave de ')+bad.join(', ')+(bad.length>1?' no abren su zona':' no abre su zona'));
  return {sha:f.sha,zones}}
 async function saveAll(st,note){const out=[];for(const z of st.zones)out.push(await sealZone(z));
  await gh('data.json',{method:'PUT',body:JSON.stringify({message:note,content:btoa(JSON.stringify({v:2,zones:out})),sha:st.sha})})}
@@ -66,7 +69,7 @@ function home(){
 async function list(){const b=$('#b');b.innerHTML='<p>Cargando…</p>';try{const st=await load();
  b.innerHTML=`<p><small>Web: <a href="${SITE}">${SITE}</a></small></p>`+st.zones.map((z,zi)=>`<h3>${esc(z.c.zone)}</h3>`+(z.c.items.map((it,i)=>`<div class="card"><b>${esc(it.title||'(sin título)')}</b> <small>${it.type}</small><pre>${esc((it.body||'').slice(0,160))}</pre><button class="del" data-z="${zi}" data-i="${i}">Quitar</button></div>`).join('')||'<p><small>Sin entradas.</small></p>')).join('');
  b.querySelectorAll('.del').forEach(x=>x.onclick=async()=>{if(!confirm('¿Quitar esta entrada de la web?'))return;try{msg('Publicando…');const st=await load();st.zones[+x.dataset.z].c.items.splice(+x.dataset.i,1);await saveAll(st,'Actualizar');msg('Hecho','ok');list()}catch(e){msg(e.message,'err')}})
-}catch(e){b.innerHTML='';msg(e.message,'err')}}
+}catch(e){b.innerHTML='<button class="sec" id="fx">Corregir token o llaves</button>';$('#fx').onclick=()=>{if(confirm('Se borran los datos de este móvil y se vuelven a escribir.')){localStorage.removeItem('dv2');S=null;lock()}};msg(e.message,'err')}}
 function editor(){
  view(`<div class="card"><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="9" placeholder="Escribe aquí…"></textarea><p><small>Foto o audio (opcional)</small></p><input id="f" type="file" accept="image/*,audio/*"><button id="p">Publicar</button><button class="sec" id="c">Cancelar</button><p id="m" class="msg"></p></div>`);
  $('#c').onclick=home;
