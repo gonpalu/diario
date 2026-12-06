@@ -38,6 +38,8 @@ const BOX='https://script.google.com/macros/s/AKfycbzPc7p22qHu8R8LD8IDLs9zvp85Tp
 const NAMES=['Patricia','Lucía','Lidia','Martina','Noemi'];
 const NOPIN=true; // MODO PRUEBA: sin PIN. Poner false para reactivar el PIN.
 const view=h=>{$('#v').innerHTML=h};
+const bar=(t,back,extra)=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:.4rem;margin-bottom:.4rem"><h2 style="margin:.2rem 0;color:#b5486a;font-size:1.25rem">${t}</h2><span style="display:flex;gap:.4rem">${back?'<button class="sec" id="c" style="width:auto;min-height:44px;min-width:44px;padding:.4rem 1rem;font-size:.9rem;margin:0">Volver</button>':''}${extra||''}</span></div>`;
+
 const msg=(t,c)=>{const m=$('#m');if(m){m.textContent=t;m.className='msg '+(c||'')}};
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function lock(){
@@ -79,7 +81,7 @@ async function load(){const f=await gh('data.json');const meta=JSON.parse(dec.de
 async function saveAll(st,note){const out=[];for(const z of st.zones)out.push(await sealZone(z));
  await gh('data.json',{method:'PUT',body:JSON.stringify({message:note,content:btoa(JSON.stringify({v:2,zones:out})),sha:st.sha})})}
 function home(){
- view(`<nav><button id="n1">Nueva entrada</button><button class="sec" id="n2">Mensajes</button><button class="sec" id="n5">Bienvenida</button><button class="sec" id="n4">Llaves</button></nav><div id="b"></div><p id="m" class="msg"></p>`);
+ view(`${bar('Inicio',0)}<nav><button id="n1">Nueva entrada</button><button class="sec" id="n2">Mensajes</button><button class="sec" id="n5">Bienvenida</button><button class="sec" id="n4">Llaves</button></nav><div id="b"></div><p id="m" class="msg"></p>`);
  $('#n1').onclick=editor;$('#n2').onclick=mensajes;$('#n4').onclick=llaves;$('#n5').onclick=bienvenida;list()
 }
 async function list(){const b=$('#b');b.innerHTML='<p>Cargando…</p>';try{const st=await load();
@@ -87,7 +89,7 @@ async function list(){const b=$('#b');b.innerHTML='<p>Cargando…</p>';try{const
  b.querySelectorAll('.del').forEach(x=>x.onclick=async()=>{if(!confirm('¿Quitar esta entrada de la web?'))return;try{msg('Publicando…');const st=await load();st.zones[+x.dataset.z].c.items.splice(+x.dataset.i,1);await saveAll(st,'Actualizar');msg('Hecho','ok');list()}catch(e){msg(e.message,'err')}})
 }catch(e){b.innerHTML='<button class="sec" id="fx">Corregir token o llaves</button>';$('#fx').onclick=()=>{if(confirm('Se borran los datos de este móvil y se vuelven a escribir.')){localStorage.removeItem('dv2');S=null;lock()}};msg(e.message,'err')}}
 function editor(emb){
- const vw=emb?(h=>{$('#ed').innerHTML=h}):view;vw(`<div class="card"><h3 style="margin:0 0 .5rem">Escribir en la web</h3><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="7" placeholder="Lo que quieras contarles"></textarea><p><small>Puedes mandar texto, fotos y audio a la vez: todo se publica junto con un solo botón.</small></p><label>📷 Fotos (una o varias)<input id="ph" type="file" accept="image/*" multiple></label><img id="pv" hidden style="max-width:100%;border-radius:8px;margin:.3rem 0"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><p><small>¿Ya tienes un audio guardado? <input id="af" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></small></p><button id="p">Publicar</button>${emb?'':'<button class="sec" id="c">Cancelar</button>'}<p id="m" class="msg"></p><small style="color:#aaa">v16</small></div>`);
+ const vw=emb?(h=>{$('#ed').innerHTML=h}):view;vw(`${emb?'':bar('Nueva entrada',1)}<div class="card"><h3 style="margin:0 0 .5rem">Escribir en la web</h3><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="7" placeholder="Lo que quieras contarles"></textarea><p><small>Puedes mandar texto, fotos y audio a la vez: todo se publica junto con un solo botón.</small></p><label>📷 Fotos (una o varias)<input id="ph" type="file" accept="image/*" multiple></label><img id="pv" hidden style="max-width:100%;border-radius:8px;margin:.3rem 0"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><p><small>¿Ya tienes un audio guardado? <input id="af" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></small></p><button id="p">Publicar</button><p id="m" class="msg"></p><small style="color:#aaa">v17</small></div>`);
  if($('#c'))$('#c').onclick=home;
  let RB=null,RC=null;
  $('#ph').onchange=()=>{const f=$('#ph').files[0];if(f){$('#pv').src=URL.createObjectURL(f);$('#pv').hidden=false}else $('#pv').hidden=true};
@@ -120,7 +122,7 @@ async function shrink(file){const im=await createImageBitmap(file);const s=Math.
  return new Promise(r=>cv.toBlob(b=>b.arrayBuffer().then(r),'image/jpeg',.82))}
 
 async function bienvenida(){
- view(`<div class="card"><h3 style="margin:0 0 .5rem">Texto de bienvenida</h3><p><small>Sale bajo "Hola, nombre" en su zona.</small></p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><textarea id="x" rows="6" placeholder="Cargando…"></textarea><button id="p">Guardar</button><button class="sec" id="c">Volver</button><p id="m" class="msg"></p></div>`);
+ view(`${bar('Bienvenida',1)}<div class="card"><h3 style="margin:0 0 .5rem">Texto de bienvenida</h3><p><small>Sale bajo "Hola, nombre" en su zona.</small></p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><textarea id="x" rows="6" placeholder="Cargando…"></textarea><button id="p">Guardar</button><p id="m" class="msg"></p></div>`);
  $('#c').onclick=home;let st;
  const fill=()=>{$('#x').value=st.zones[+$('#z').value].c.intro||''};
  try{st=await load();$('#x').placeholder='Escribe aquí';fill()}catch(e){msg(e.message,'err')}
@@ -129,7 +131,7 @@ async function bienvenida(){
 }
 
 function llaves(){
- view(`<div class="card"><b>Cambiar la llave de una zona</b><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="nk" type="password" placeholder="Nueva llave (mínimo 8 letras)">${NOPIN?'':'<input id="pin" type="password" inputmode="numeric" placeholder="Tu PIN">'}<button id="go">Cambiar llave</button><button class="sec" id="c">Volver</button><p id="m" class="msg"></p><small>Cuando ella quiera otra llave, se la cambias aquí y le dices la nueva. Las fotos y audios se vuelven a cifrar solos.</small></div>`);
+ view(`${bar('Llaves',1)}<div class="card"><b>Cambiar la llave de una zona</b><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="nk" type="password" placeholder="Nueva llave (mínimo 8 letras)">${NOPIN?'':'<input id="pin" type="password" inputmode="numeric" placeholder="Tu PIN">'}<button id="go">Cambiar llave</button><p id="m" class="msg"></p><small>Cuando ella quiera otra llave, se la cambias aquí y le dices la nueva. Las fotos y audios se vuelven a cifrar solos.</small></div>`);
  $('#c').onclick=home;
  $('#go').onclick=async()=>{const zi=+$('#z').value,nk=$('#nk').value,pin=NOPIN?'':$('#pin').value;if(norm(nk).length<8)return msg('Mínimo 8 letras','err');
   if(S.zones.some((z,i)=>i!==zi&&norm(z.k)===norm(nk)))return msg('Esa llave ya la usa otra zona','err');
@@ -142,7 +144,7 @@ function llaves(){
 }
 function mensajes(){
  const q=n=>'https://mail.google.com/mail/u/0/#search/'+encodeURIComponent('from:submissions@formsubmit.co "'+n+'"');
- view(`<div style="display:flex;justify-content:flex-end;gap:.4rem"><button class="sec" id="c" style="width:auto;min-height:44px;min-width:44px;padding:.4rem 1rem;font-size:.9rem;margin:0">Volver</button><button class="sec" id="u2" style="width:auto;min-height:44px;min-width:44px;padding:.4rem 1rem;font-size:.9rem;margin:0">🔄 Actualizar</button></div><div id="ed"></div><div class="card"><b>Mensajes</b> <small id="cn"></small><div id="ml"><p>Cargando…</p></div><p><small>Las notificaciones por correo siguen llegando a tu Gmail (<a href="${q('Mensaje nuevo')}" target="_blank">ver</a>).</small></p></div>`);$('#c').onclick=home;$('#u2').onclick=mensajes;
+ view(`${bar('Mensajes',1,'<button class="sec" id="u2" style="width:auto;min-height:44px;min-width:44px;padding:.4rem 1rem;font-size:.9rem;margin:0">🔄 Actualizar</button>')}<div id="ed"></div><div class="card"><b>Mensajes</b> <small id="cn"></small><div id="ml"><p>Cargando…</p></div><p><small>Las notificaciones por correo siguen llegando a tu Gmail (<a href="${q('Mensaje nuevo')}" target="_blank">ver</a>).</small></p></div>`);$('#c').onclick=home;$('#u2').onclick=mensajes;
  editor(true);
  const RK='dleidos';const rd=()=>{try{return new Set(JSON.parse(localStorage.getItem(RK)||'[]'))}catch(e){return new Set()}};const wr=s=>localStorage.setItem(RK,JSON.stringify([...s].slice(-2000)));
  (async()=>{const ml=$('#ml');try{const st=await load();
@@ -160,7 +162,7 @@ function mensajes(){
    const ra=$('#ra2');if(ra)ra.onclick=()=>{const L=rd();items.forEach(i=>L.add(i.id));wr(L);draw()}};
   draw()
  }catch(e){ml.innerHTML='<p class="msg err">'+esc(e.message)+'</p>'}})()}
-$('#ver').textContent='v16 sin PIN';
+$('#ver').textContent='v17 sin PIN';
 $('#upd').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
  location.replace(location.pathname+'?v='+Date.now())};
 lock();
