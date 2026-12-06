@@ -83,12 +83,23 @@ async function list(){const b=$('#b');b.innerHTML='<p>Cargando…</p>';try{const
  b.querySelectorAll('.del').forEach(x=>x.onclick=async()=>{if(!confirm('¿Quitar esta entrada de la web?'))return;try{msg('Publicando…');const st=await load();st.zones[+x.dataset.z].c.items.splice(+x.dataset.i,1);await saveAll(st,'Actualizar');msg('Hecho','ok');list()}catch(e){msg(e.message,'err')}})
 }catch(e){b.innerHTML='<button class="sec" id="fx">Corregir token o llaves</button>';$('#fx').onclick=()=>{if(confirm('Se borran los datos de este móvil y se vuelven a escribir.')){localStorage.removeItem('dv2');S=null;lock()}};msg(e.message,'err')}}
 function editor(){
- view(`<div class="card"><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="9" placeholder="Escribe aquí…"></textarea><p><small>Foto o audio (opcional)</small></p><input id="f" type="file" accept="image/*,audio/*"><button id="p">Publicar</button><button class="sec" id="c">Cancelar</button><p id="m" class="msg"></p></div>`);
+ view(`<div class="card"><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="9" placeholder="Escribe aquí…"></textarea><p><small>Foto o audio (opcional)</small></p><input id="f" type="file" accept="image/*,audio/*,.m4a,.mp3,.wav,.aac,.caf"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><button id="p">Publicar</button><button class="sec" id="c">Cancelar</button><p id="m" class="msg"></p></div>`);
  $('#c').onclick=home;
- $('#p').onclick=async()=>{const title=$('#t').value.trim(),body=$('#x').value.trim(),file=$('#f').files[0],zi=+$('#z').value;if(!title&&!body&&!file)return msg('Escribe algo','err');
+ let RB=null,RC=null;
+ $('#rc').onclick=async()=>{
+  if(RC){RC.stop();return}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});
+   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+   const ch=[];RC=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});
+   RC.ondataavailable=e=>e.data.size&&ch.push(e.data);const t0=Date.now();
+   const tm=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('#rs').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=600)RC.stop()},500);
+   RC.onstop=()=>{clearInterval(tm);st.getTracks().forEach(x=>x.stop());RB=new Blob(ch,{type:RC.mimeType||mt||'audio/mp4'});RC=null;$('#rc').textContent='🎙️ Grabar de nuevo';$('#ra').src=URL.createObjectURL(RB);$('#ra').hidden=false;$('#rs').textContent='Listo ('+Math.round(RB.size/1024)+' KB)'};
+   RC.start();$('#rc').textContent='⏹️ Parar'
+  }catch(e){$('#rs').textContent='No se pudo usar el micrófono: '+(e.message||e.name)}};
+ $('#p').onclick=async()=>{const title=$('#t').value.trim(),body=$('#x').value.trim(),file=RB||$('#f').files[0],zi=+$('#z').value;if(!title&&!body&&!file)return msg('Escribe algo','err');
   $('#p').disabled=true;try{msg('Publicando…');const st=await load();const z=st.zones[zi];const it={type:'text',title,body};
    if(file){let buf,mime=file.type;
-    if(mime.startsWith('image/')){buf=await shrink(file);mime='image/jpeg';it.type='image'}else if(mime.startsWith('audio/')){if(file.size>25e6)throw new Error('Audio demasiado grande (máx. 25 MB)');buf=await file.arrayBuffer();it.type='audio'}else throw new Error('Solo foto o audio');
+    const nm=(file.name||'').toLowerCase();const isAud=mime.startsWith('audio/')||/\.(m4a|mp3|wav|aac|caf)$/.test(nm);if(mime.startsWith('image/')){buf=await shrink(file);mime='image/jpeg';it.type='image'}else if(isAud){if(file.size>25e6)throw new Error('Audio demasiado grande (máx. 25 MB)');buf=await file.arrayBuffer();it.type='audio';if(!mime.startsWith('audio/'))mime=/\.mp3$/.test(nm)?'audio/mpeg':/\.wav$/.test(nm)?'audio/wav':'audio/mp4'}else throw new Error('Solo foto o audio (tipo '+(mime||'desconocido')+')');
     const id=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join('')+'.bin';
     const sealed=await seal(z.k,buf);await gh('m/'+id,{method:'PUT',body:JSON.stringify({message:'Actualizar',content:b64e(sealed)})});it.file=id;it.mime=mime}
    z.c.items.unshift(it);await saveAll(st,'Actualizar');msg('Publicado en '+z.c.zone+'. La web se actualiza en 1 o 2 minutos.','ok');setTimeout(home,2500)
@@ -121,7 +132,7 @@ function mensajes(){
   if(!items.length){ml.innerHTML='<p>No hay mensajes con foto o audio todavía. Los de solo texto también aparecen aquí cuando se envían desde la web nueva.</p>';return}
   ml.innerHTML=items.map(it=>`<div class="card"><small>${esc(it.z)} · ${new Date(it.ts).toLocaleString('es-ES')}${it.p.n?' · '+esc(it.p.n):''}</small>${it.p.m?`<pre>${esc(it.p.m)}</pre>`:''}${it.p.i?`<img src="${it.p.i}">`:''}${it.p.a?`<audio controls src="${it.p.a}"></audio>`:''}</div>`).join('')
  }catch(e){ml.innerHTML='<p class="msg err">'+esc(e.message)+'</p>'}})()}
-$('#ver').textContent='v7 sin PIN';
+$('#ver').textContent='v8 sin PIN';
 $('#upd').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
  location.replace(location.pathname+'?v='+Date.now())};
 lock();
