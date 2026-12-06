@@ -27,24 +27,27 @@ async function seal(k,buf){const iv=crypto.getRandomValues(new Uint8Array(12));c
 async function open(k,u8){return crypto.subtle.decrypt({name:'AES-GCM',iv:u8.slice(0,12)},k,u8.slice(12))}
 let S=null; // {token,zones:[{n,k}],old}
 const NAMES=['Patricia','Lucía','Lidia','Martina'];
+const NOPIN=true; // MODO PRUEBA: sin PIN. Poner false para reactivar el PIN.
 const view=h=>{$('#v').innerHTML=h};
 const msg=(t,c)=>{const m=$('#m');if(m){m.textContent=t;m.className='msg '+(c||'')}};
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function lock(){
  const st=localStorage.getItem('dv2');
- if(!st){view(`<div class="card"><b>Primera vez</b><p>Elige un PIN para esta app (4 a 8 cifras). Las llaves se ven mientras las escribes, para que no haya erratas.</p><input id="pin" type="password" inputmode="numeric" placeholder="PIN"><p>Token de GitHub (solo repositorio flores):</p><input id="tok" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..."><p>Una palabra llave distinta para cada una:</p>${NAMES.map((n,i)=>`<input id="k${i}" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Llave de ${n}">`).join('')}<input id="old" type="hidden" value=""><button id="go">Guardar</button><p id="m" class="msg"></p></div>`);
-  $('#go').onclick=async()=>{const p=$('#pin').value,t=$('#tok').value.trim(),ks=NAMES.map((n,i)=>$('#k'+i).value);
+ if(NOPIN&&st){try{const o=JSON.parse(st);if(o.plain){S=o.plain;return home()}}catch(e){}}
+ if(!st){view(`<div class="card"><b>Primera vez</b><p>${NOPIN?'Modo prueba: sin PIN.':'Elige un PIN para esta app (4 a 8 cifras).'} Las llaves se ven mientras las escribes, para que no haya erratas.</p>${NOPIN?'':'<input id="pin" type="password" inputmode="numeric" placeholder="PIN">'}<p>Token de GitHub (solo repositorio flores):</p><input id="tok" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..."><p>Una palabra llave distinta para cada una:</p>${NAMES.map((n,i)=>`<input id="k${i}" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Llave de ${n}">`).join('')}<input id="old" type="hidden" value=""><button id="go">Guardar</button><p id="m" class="msg"></p></div>`);
+  $('#go').onclick=async()=>{const p=NOPIN?'0000':$('#pin').value,t=$('#tok').value.trim(),ks=NAMES.map((n,i)=>$('#k'+i).value);
    if(p.length<4||!t||ks.some(x=>norm(x).length<8))return msg('Faltan datos. Cada llave, mínimo 8 letras.','err');
    if(new Set(ks.map(norm)).size<4)return msg('Las cuatro llaves tienen que ser distintas','err');
    msg('Comprobando…');S={token:t,zones:NAMES.map((n,i)=>({n,k:ks[i]})),old:$('#old').value};
    try{await load()}catch(e){S=null;return msg(e.message+'. Revisa lo que has escrito (se ven las letras).','err')}
+   if(NOPIN){localStorage.setItem('dv2',JSON.stringify({plain:S}));return home()}
    const salt=crypto.getRandomValues(new Uint8Array(16));const k=await pk(p,salt);
    const c=await seal(k,enc.encode(JSON.stringify(S)));
    localStorage.setItem('dv2',JSON.stringify({s:b64e(salt),c:b64e(c)}));home()}
  }else{
   view(`<div class="card"><p>PIN</p><input id="pin" type="password" inputmode="numeric" autofocus><button id="go">Entrar</button><p id="m" class="msg"></p><button class="sec" id="rs">Borrar datos del móvil</button><small>Si olvidas el PIN, hay que volver a poner token y llaves.</small></div>`);
   $('#rs').onclick=()=>{if(confirm('¿Borrar token y llaves de este móvil?')){localStorage.removeItem('dv2');lock()}};
-  const go=async()=>{try{const o=JSON.parse(st);const k=await pk($('#pin').value,b64d(o.s));S=JSON.parse(dec.decode(await open(k,b64d(o.c))));home()}catch(e){msg('PIN incorrecto','err')}};
+  const go=async()=>{try{const o=JSON.parse(st);const k=await pk($('#pin').value,b64d(o.s));S=JSON.parse(dec.decode(await open(k,b64d(o.c))));if(NOPIN)localStorage.setItem('dv2',JSON.stringify({plain:S}));home()}catch(e){msg('PIN incorrecto','err')}};
   $('#go').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')go()}
  }
 }
@@ -64,7 +67,7 @@ async function saveAll(st,note){const out=[];for(const z of st.zones)out.push(aw
  await gh('data.json',{method:'PUT',body:JSON.stringify({message:note,content:btoa(JSON.stringify({v:2,zones:out})),sha:st.sha})})}
 function home(){
  view(`<nav><button id="n1">Nueva entrada</button><button class="sec" id="n2">Mensajes</button><button class="sec" id="n4">Llaves</button><button class="sec" id="n3">Salir</button></nav><div id="b"></div><p id="m" class="msg"></p>`);
- $('#n1').onclick=editor;$('#n2').onclick=mensajes;$('#n4').onclick=llaves;$('#n3').onclick=()=>{S=null;lock()};list()
+ $('#n1').onclick=editor;$('#n2').onclick=mensajes;$('#n4').onclick=llaves;$('#n3').onclick=()=>{if(NOPIN){location.reload()}else{S=null;lock()}};list()
 }
 async function list(){const b=$('#b');b.innerHTML='<p>Cargando…</p>';try{const st=await load();
  b.innerHTML=`<p><small>Web: <a href="${SITE}">${SITE}</a></small></p>`+st.zones.map((z,zi)=>`<h3>${esc(z.c.zone)}</h3>`+(z.c.items.map((it,i)=>`<div class="card"><b>${esc(it.title||'(sin título)')}</b> <small>${it.type}</small><pre>${esc((it.body||'').slice(0,160))}</pre><button class="del" data-z="${zi}" data-i="${i}">Quitar</button></div>`).join('')||'<p><small>Sin entradas.</small></p>')).join('');
@@ -86,15 +89,15 @@ async function shrink(file){const im=await createImageBitmap(file);const s=Math.
  return new Promise(r=>cv.toBlob(b=>b.arrayBuffer().then(r),'image/jpeg',.82))}
 
 function llaves(){
- view(`<div class="card"><b>Cambiar la llave de una zona</b><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="nk" type="password" placeholder="Nueva llave (mínimo 8 letras)"><input id="pin" type="password" inputmode="numeric" placeholder="Tu PIN"><button id="go">Cambiar llave</button><button class="sec" id="c">Volver</button><p id="m" class="msg"></p><small>Cuando ella quiera otra llave, se la cambias aquí y le dices la nueva. Las fotos y audios se vuelven a cifrar solos.</small></div>`);
+ view(`<div class="card"><b>Cambiar la llave de una zona</b><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="nk" type="password" placeholder="Nueva llave (mínimo 8 letras)">${NOPIN?'':'<input id="pin" type="password" inputmode="numeric" placeholder="Tu PIN">'}<button id="go">Cambiar llave</button><button class="sec" id="c">Volver</button><p id="m" class="msg"></p><small>Cuando ella quiera otra llave, se la cambias aquí y le dices la nueva. Las fotos y audios se vuelven a cifrar solos.</small></div>`);
  $('#c').onclick=home;
- $('#go').onclick=async()=>{const zi=+$('#z').value,nk=$('#nk').value,pin=$('#pin').value;if(norm(nk).length<8)return msg('Mínimo 8 letras','err');
+ $('#go').onclick=async()=>{const zi=+$('#z').value,nk=$('#nk').value,pin=NOPIN?'':$('#pin').value;if(norm(nk).length<8)return msg('Mínimo 8 letras','err');
   if(S.zones.some((z,i)=>i!==zi&&norm(z.k)===norm(nk)))return msg('Esa llave ya la usa otra zona','err');
-  const o=JSON.parse(localStorage.getItem('dv2'));let kp;try{kp=await pk(pin,b64d(o.s));await open(kp,b64d(o.c))}catch(e){return msg('PIN incorrecto','err')}
+  const o=JSON.parse(localStorage.getItem('dv2'));let kp;if(!NOPIN){try{kp=await pk(pin,b64d(o.s));await open(kp,b64d(o.c))}catch(e){return msg('PIN incorrecto','err')}}
   $('#go').disabled=true;try{msg('Cambiando… no cierres la app');const st=await load();const z=st.zones[zi];const nz=await newZone(z.c.zone,nk,{});nz.c=z.c;
    for(const it of z.c.items){if(!it.file)continue;const f=await gh('m/'+it.file);const raw=b64d(f.content.replace(/\n/g,''));const plain=await open(z.k,raw);const re=await seal(nz.k,plain);await gh('m/'+it.file,{method:'PUT',body:JSON.stringify({message:'Actualizar',content:b64e(re),sha:f.sha})})}
    st.zones[zi]=nz;await saveAll(st,'Actualizar');
-   S.zones[zi].k=nk;const c2=await seal(kp,enc.encode(JSON.stringify(S)));localStorage.setItem('dv2',JSON.stringify({s:o.s,c:b64e(c2)}));
+   S.zones[zi].k=nk;if(NOPIN)localStorage.setItem('dv2',JSON.stringify({plain:S}));else{const c2=await seal(kp,enc.encode(JSON.stringify(S)));localStorage.setItem('dv2',JSON.stringify({s:o.s,c:b64e(c2)}))}
    msg('Hecho. La llave nueva ya vale en la web (1 o 2 minutos).','ok');setTimeout(home,2500)}catch(e){msg(e.message,'err');$('#go').disabled=false}}
 }
 function mensajes(){
