@@ -21,9 +21,7 @@ nav{display:flex;gap:.4rem;flex-wrap:wrap}nav button{margin:0;width:auto;flex:1}
 small{color:#777}pre{white-space:pre-wrap;margin:0;font:inherit}
 img,audio,video{max-width:100%;border-radius:8px}
 </style></head><body><main>
-<h1>🌸 Diario</h1>
 <div id="v"></div>
-<p style="margin-top:1.5rem"><button class="sec" id="upd">🔄 Actualizar app</button><small id="ver"></small></p>
 <script>
 const $=s=>document.querySelector(s), enc=new TextEncoder(), dec=new TextDecoder();
 const REPO='gonpalu/dalia', API='https://api.github.com/repos/'+REPO+'/contents/', SITE='https://gonpalu.github.io/dalia/';
@@ -40,7 +38,7 @@ const NOPIN=true; // MODO PRUEBA: sin PIN. Poner false para reactivar el PIN.
 const view=h=>{$('#v').innerHTML=h};
 const nid=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const iid=it=>{if(it.id)return it.id;const s=(it.title||'')+'|'+(it.body||'')+'|'+(it.file||'');let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return 'h'+(h>>>0).toString(16)};
-const bar=(t,back,extra)=>`<div style="position:sticky;top:0;z-index:20;background:#fdf6f0;display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding:.4rem 0;margin-bottom:.5rem;border-bottom:1px solid #f0e2da"><b style="color:#b5486a;font-size:1rem">🌸 Diario${t&&t!=='Inicio'?' · '+t:''}</b><span style="display:flex;gap:.4rem">${back?'<button class="sec" id="c" style="width:auto;min-height:32px;padding:.25rem .7rem;font-size:.85rem;margin:0">Volver</button>':''}${extra||''}<button class="sec" data-upd="1" style="width:auto;min-height:32px;padding:.25rem .7rem;font-size:.85rem;margin:0">🔄 Actualizar</button></span></div>`;
+const bar=(t,back,extra)=>`<div style="position:sticky;top:0;z-index:20;background:#fdf6f0;display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding:.4rem 0;margin-bottom:.5rem;border-bottom:1px solid #f0e2da"><b style="color:#b5486a;font-size:1rem">🌸 Diario</b><span style="display:flex;gap:.4rem">${back?'<button class="sec" id="c" style="width:auto;min-height:32px;padding:.25rem .7rem;font-size:.85rem;margin:0">Volver</button>':''}${extra||''}</span></div>`;
 
 const msg=(t,c)=>{const m=$('#m');if(m){m.textContent=t;m.className='msg '+(c||'')}};
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -152,7 +150,7 @@ async function bienvenida(){
 }
 
 function llaves(){
- view(`${bar('Llaves',1)}<div class="card"><b>Cambiar la llave de una zona</b><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="nk" type="password" placeholder="Nueva llave (mínimo 8 letras)">${NOPIN?'':'<input id="pin" type="password" inputmode="numeric" placeholder="Tu PIN">'}<button id="go">Cambiar llave</button><p id="m" class="msg"></p><small>Cuando ella quiera otra llave, se la cambias aquí y le dices la nueva. Las fotos y audios se vuelven a cifrar solos.</small></div>`);
+ view(`${bar('Llaves',1)}<div class="card"><b>Cambiar la llave de una zona</b><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="nk" type="password" placeholder="Nueva llave (mínimo 8 letras)">${NOPIN?'':'<input id="pin" type="password" inputmode="numeric" placeholder="Tu PIN">'}<button id="go">Cambiar llave</button><p id="m" class="msg"></p><p><button class="sec" data-upd="1">🔄 Actualizar app</button> <small>v23</small></p><small>Cuando ella quiera otra llave, se la cambias aquí y le dices la nueva. Las fotos y audios se vuelven a cifrar solos.</small></div>`);
  $('#c').onclick=home;
  $('#go').onclick=async()=>{const zi=+$('#z').value,nk=$('#nk').value,pin=NOPIN?'':$('#pin').value;if(norm(nk).length<8)return msg('Mínimo 8 letras','err');
   if(S.zones.some((z,i)=>i!==zi&&norm(z.k)===norm(nk)))return msg('Esa llave ya la usa otra zona','err');
@@ -165,8 +163,8 @@ function llaves(){
 }
 function mensajes(){
  const q=n=>'https://mail.google.com/mail/u/0/#search/'+encodeURIComponent('from:submissions@formsubmit.co "'+n+'"');
- view(`${bar('Mensajes',1)}<div id="ed"></div><div class="card"><b>Mensajes</b> <small id="cn"></small><div id="ml"><p>Cargando…</p></div><p><small>Las notificaciones por correo siguen llegando a tu Gmail (<a href="${q('Mensaje nuevo')}" target="_blank">ver</a>).</small></p></div>`);$('#c').onclick=home;
- editor(true);
+ view(`${bar('Mensajes',1,'<button class="sec" id="u2" style="width:auto;min-height:32px;padding:.25rem .7rem;font-size:.85rem;margin:0">Actualizar registro</button>')}<div id="ed"></div><div class="card"><b>Mensajes</b> <small id="cn"></small><div id="ml"><p>Cargando…</p></div><p><small>Las notificaciones por correo siguen llegando a tu Gmail (<a href="${q('Mensaje nuevo')}" target="_blank">ver</a>).</small></p></div>`);$('#c').onclick=home;
+ editor(true);$('#u2').onclick=mensajes;
  const RK='dleidos';const rd=()=>{try{return new Set(JSON.parse(localStorage.getItem(RK)||'[]'))}catch(e){return new Set()}};const wr=s=>localStorage.setItem(RK,JSON.stringify([...s].slice(-2000)));
  (async()=>{const ml=$('#ml');try{const st=await load();
   const r=await (await fetch(BOX+'?k='+BOXR,{cache:'no-store'})).json();if(!r.ok)throw new Error('Buzón: '+(r.e||'error'));
@@ -183,9 +181,6 @@ function mensajes(){
    const ra=$('#ra2');if(ra)ra.onclick=()=>{const L=rd();items.forEach(i=>L.add(i.id));wr(L);draw()}};
   draw()
  }catch(e){ml.innerHTML='<p class="msg err">'+esc(e.message)+'</p>'}})()}
-$('#ver').textContent='v22 sin PIN';
 document.addEventListener('click',async e=>{if(!e.target.closest('[data-upd]'))return;try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(x){}location.replace(location.pathname+'?v='+Date.now())});
-$('#upd').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
- location.replace(location.pathname+'?v='+Date.now())};
 lock();
 </script></main></body></html>
