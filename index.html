@@ -117,11 +117,11 @@ function mensajes(){
   const items=[];
   for(const m of r.m){const z=st.zones.find(x=>x.c.box&&x.c.box.z===m.z);if(!z)continue;
    try{const p=JSON.parse(dec.decode(await open(z.k,b64d(m.d))));items.push({ts:m.ts,z:z.c.zone,p})}catch(e){}}
-  items.sort((a,b)=>a.ts<b.ts?1:-1);
+  items.sort((a,b)=>a.ts<b.ts?1:-1);const vistos=new Set();for(let i=items.length-1;i>=0;i--){const u=items[i].p.u;if(!u)continue;if(vistos.has(u))items.splice(i,1);else vistos.add(u)}
   if(!items.length){ml.innerHTML='<p>No hay mensajes con foto o audio todavía. Los de solo texto también aparecen aquí cuando se envían desde la web nueva.</p>';return}
   ml.innerHTML=items.map(it=>`<div class="card"><small>${esc(it.z)} · ${new Date(it.ts).toLocaleString('es-ES')}${it.p.n?' · '+esc(it.p.n):''}</small>${it.p.m?`<pre>${esc(it.p.m)}</pre>`:''}${it.p.i?`<img src="${it.p.i}">`:''}${it.p.a?`<audio controls src="${it.p.a}"></audio>`:''}</div>`).join('')
  }catch(e){ml.innerHTML='<p class="msg err">'+esc(e.message)+'</p>'}})()}
-$('#ver').textContent='v6 sin PIN';
+$('#ver').textContent='v7 sin PIN';
 $('#upd').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
  location.replace(location.pathname+'?v='+Date.now())};
 lock();
