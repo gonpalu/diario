@@ -82,9 +82,9 @@ async function list(){const b=$('#b');b.innerHTML='<p>Cargando…</p>';try{const
  b.innerHTML=`<p><small>Web: <a href="${SITE}">${SITE}</a></small></p>`+st.zones.map((z,zi)=>`<h3>${esc(z.c.zone)} <a href="${SITE}#${encodeURIComponent(S.zones[zi].k)}" target="_blank" style="font-size:.8rem;font-weight:normal">Abrir su zona ↗</a></h3>`+(z.c.items.map((it,i)=>`<div class="card"><b>${esc(it.title||'(sin título)')}</b> <small>${it.type}</small><pre>${esc((it.body||'').slice(0,160))}</pre><button class="del" data-z="${zi}" data-i="${i}">Quitar</button></div>`).join('')||'<p><small>Sin entradas.</small></p>')).join('');
  b.querySelectorAll('.del').forEach(x=>x.onclick=async()=>{if(!confirm('¿Quitar esta entrada de la web?'))return;try{msg('Publicando…');const st=await load();st.zones[+x.dataset.z].c.items.splice(+x.dataset.i,1);await saveAll(st,'Actualizar');msg('Hecho','ok');list()}catch(e){msg(e.message,'err')}})
 }catch(e){b.innerHTML='<button class="sec" id="fx">Corregir token o llaves</button>';$('#fx').onclick=()=>{if(confirm('Se borran los datos de este móvil y se vuelven a escribir.')){localStorage.removeItem('dv2');S=null;lock()}};msg(e.message,'err')}}
-function editor(){
- view(`<div class="card"><h3 style="margin:0 0 .5rem">Escribir en la web</h3><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="7" placeholder="Lo que quieras contarles"></textarea><p><small>Puedes mandar texto, fotos y audio a la vez: todo se publica junto con un solo botón.</small></p><label>📷 Fotos (una o varias)<input id="ph" type="file" accept="image/*" multiple></label><img id="pv" hidden style="max-width:100%;border-radius:8px;margin:.3rem 0"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><p><small>¿Ya tienes un audio guardado? <input id="af" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></small></p><button id="p">Publicar</button><button class="sec" id="c">Cancelar</button><p id="m" class="msg"></p><small style="color:#aaa">v12</small></div>`);
- $('#c').onclick=home;
+function editor(emb){
+ const vw=emb?(h=>{$('#ed').innerHTML=h}):view;vw(`<div class="card"><h3 style="margin:0 0 .5rem">Escribir en la web</h3><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="7" placeholder="Lo que quieras contarles"></textarea><p><small>Puedes mandar texto, fotos y audio a la vez: todo se publica junto con un solo botón.</small></p><label>📷 Fotos (una o varias)<input id="ph" type="file" accept="image/*" multiple></label><img id="pv" hidden style="max-width:100%;border-radius:8px;margin:.3rem 0"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><p><small>¿Ya tienes un audio guardado? <input id="af" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></small></p><button id="p">Publicar</button>${emb?'':'<button class="sec" id="c">Cancelar</button>'}<p id="m" class="msg"></p><small style="color:#aaa">v13</small></div>`);
+ if($('#c'))$('#c').onclick=home;
  let RB=null,RC=null;
  $('#ph').onchange=()=>{const f=$('#ph').files[0];if(f){$('#pv').src=URL.createObjectURL(f);$('#pv').hidden=false}else $('#pv').hidden=true};
  $('#rc').onclick=async()=>{
@@ -109,7 +109,7 @@ function editor(){
    if(au){if(au.size>25e6)throw new Error('Audio demasiado grande (máx. 25 MB)');const nm=(au.name||'').toLowerCase();let mime=au.type||'';
     if(!mime.startsWith('audio/'))mime=/\.mp3$/.test(nm)?'audio/mpeg':/\.wav$/.test(nm)?'audio/wav':'audio/mp4';
     const it={type:'audio',title:'',body:'',mime};it.file=await put(z,await au.arrayBuffer());items.push(it)}
-   z.c.items.unshift(...items);await saveAll(st,'Actualizar');msg('Publicado en '+z.c.zone+'. La web se actualiza en 1 o 2 minutos.','ok');setTimeout(home,2500)
+   z.c.items.unshift(...items);await saveAll(st,'Actualizar');msg('Publicado en '+z.c.zone+'. La web se actualiza en 1 o 2 minutos.','ok');setTimeout(emb?()=>editor(true):home,2500)
   }catch(e){msg(e.message,'err');$('#p').disabled=false}}
 }
 async function shrink(file){const im=await createImageBitmap(file);const s=Math.min(1,1400/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=im.width*s;cv.height=im.height*s;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
@@ -138,17 +138,25 @@ function llaves(){
 }
 function mensajes(){
  const q=n=>'https://mail.google.com/mail/u/0/#search/'+encodeURIComponent('from:submissions@formsubmit.co "'+n+'"');
- view(`<div class="card"><b>Mensajes</b><div id="ml"><p>Cargando…</p></div><p><button class="sec" id="c">Volver</button></p><p><small>Las notificaciones por correo siguen llegando a tu Gmail (<a href="${q('Mensaje nuevo')}" target="_blank">ver</a>).</small></p></div>`);$('#c').onclick=home;
+ view(`<div id="ed"></div><div class="card"><b>Mensajes</b> <small id="cn"></small><div id="ml"><p>Cargando…</p></div><p><button class="sec" id="c">Volver</button></p><p><small>Las notificaciones por correo siguen llegando a tu Gmail (<a href="${q('Mensaje nuevo')}" target="_blank">ver</a>).</small></p></div>`);$('#c').onclick=home;
+ editor(true);
+ const RK='dleidos';const rd=()=>{try{return new Set(JSON.parse(localStorage.getItem(RK)||'[]'))}catch(e){return new Set()}};const wr=s=>localStorage.setItem(RK,JSON.stringify([...s].slice(-2000)));
  (async()=>{const ml=$('#ml');try{const st=await load();
   const r=await (await fetch(BOX+'?k='+BOXR,{cache:'no-store'})).json();if(!r.ok)throw new Error('Buzón: '+(r.e||'error'));
   const items=[];
   for(const m of r.m){const z=st.zones.find(x=>x.c.box&&x.c.box.z===m.z);if(!z)continue;
-   try{const p=JSON.parse(dec.decode(await open(z.k,b64d(m.d))));items.push({ts:m.ts,z:z.c.zone,p})}catch(e){}}
+   try{const p=JSON.parse(dec.decode(await open(z.k,b64d(m.d))));items.push({ts:m.ts,z:z.c.zone,p,id:p.u||(m.z+m.ts)})}catch(e){}}
   items.sort((a,b)=>a.ts<b.ts?1:-1);const vistos=new Set();for(let i=items.length-1;i>=0;i--){const u=items[i].p.u;if(!u)continue;if(vistos.has(u))items.splice(i,1);else vistos.add(u)}
-  if(!items.length){ml.innerHTML='<p>No hay mensajes con foto o audio todavía. Los de solo texto también aparecen aquí cuando se envían desde la web nueva.</p>';return}
-  ml.innerHTML=items.map(it=>`<div class="card"><small>${esc(it.z)} · ${new Date(it.ts).toLocaleString('es-ES')}${it.p.n?' · '+esc(it.p.n):''}</small>${it.p.m?`<pre>${esc(it.p.m)}</pre>`:''}${it.p.i?`<img src="${it.p.i}">`:''}${it.p.a?`<audio controls src="${it.p.a}"></audio>`:''}</div>`).join('')
+  if(!items.length){ml.innerHTML='<p>No hay mensajes todavía.</p>';return}
+  const draw=()=>{const L=rd();const un=items.filter(i=>!L.has(i.id)),re=items.filter(i=>L.has(i.id));
+   $('#cn').textContent=un.length?'· '+un.length+' sin leer':'· todo leído';
+   const card=(it,l)=>`<div class="card" style="${l?'':'border-left:4px solid #b5486a'}"><small>${l?'':'● '}${esc(it.z)} · ${new Date(it.ts).toLocaleString('es-ES')}</small>${it.p.m?`<pre>${esc(it.p.m)}</pre>`:''}${it.p.i?`<img src="${it.p.i}">`:''}${it.p.a?`<audio controls src="${it.p.a}"></audio>`:''}<button class="sec rb" data-id="${esc(it.id)}">${l?'Marcar como no leído':'Marcar como leído'}</button></div>`;
+   ml.innerHTML=(un.length?'<h3>Sin leer</h3><button class="sec" id="ra2">Marcar todos como leídos</button>'+un.map(i=>card(i,0)).join(''):'<p>No hay mensajes sin leer.</p>')+(re.length?'<h3>Leídos</h3>'+re.map(i=>card(i,1)).join(''):'');
+   ml.querySelectorAll('.rb').forEach(b=>b.onclick=()=>{const L=rd();if(L.has(b.dataset.id))L.delete(b.dataset.id);else L.add(b.dataset.id);wr(L);draw()});
+   const ra=$('#ra2');if(ra)ra.onclick=()=>{const L=rd();items.forEach(i=>L.add(i.id));wr(L);draw()}};
+  draw()
  }catch(e){ml.innerHTML='<p class="msg err">'+esc(e.message)+'</p>'}})()}
-$('#ver').textContent='v12 sin PIN';
+$('#ver').textContent='v13 sin PIN';
 $('#upd').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
  location.replace(location.pathname+'?v='+Date.now())};
 lock();
