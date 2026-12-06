@@ -34,6 +34,7 @@ async function pk(pw,salt){const b=await crypto.subtle.importKey('raw',enc.encod
 async function seal(k,buf){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,buf));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
 async function open(k,u8){return crypto.subtle.decrypt({name:'AES-GCM',iv:u8.slice(0,12)},k,u8.slice(12))}
 let S=null; // {token,zones:[{n,k}],old}
+const BOX='https://script.google.com/macros/s/AKfycbzPc7p22qHu8R8LD8IDLs9zvp85TpVyWWZw64_7WZC9ZB9Qq65SrWq-ny0gsok3odrY/exec', BOXR='555w4kwd7jchw2u58qtg24cg';
 const NAMES=['Patricia','Lucía','Lidia','Martina'];
 const NOPIN=true; // MODO PRUEBA: sin PIN. Poner false para reactivar el PIN.
 const view=h=>{$('#v').innerHTML=h};
@@ -110,8 +111,17 @@ function llaves(){
 }
 function mensajes(){
  const q=n=>'https://mail.google.com/mail/u/0/#search/'+encodeURIComponent('from:submissions@formsubmit.co "'+n+'"');
- view(`<div class="card"><p>Los mensajes llegan a tu Gmail con asunto "Mensaje nuevo - nombre" y destacados.</p>${S.zones.map(z=>`<a href="${q(z.n)}" target="_blank"><button>Mensajes de ${esc(z.n)}</button></a>`).join('')}<a href="${q('Mensaje nuevo')}" target="_blank"><button class="sec">Todos</button></a><p><small>Aquí no se pueden leer porque Gmail no deja leer desde una app sin un permiso especial. Dile a Kit "léeme los mensajes de Lucía" y te los resume.</small></p><button class="sec" id="c">Volver</button></div>`);$('#c').onclick=home}
-$('#ver').textContent='v5 sin PIN';
+ view(`<div class="card"><b>Mensajes</b><div id="ml"><p>Cargando…</p></div><p><button class="sec" id="c">Volver</button></p><p><small>Las notificaciones por correo siguen llegando a tu Gmail (<a href="${q('Mensaje nuevo')}" target="_blank">ver</a>).</small></p></div>`);$('#c').onclick=home;
+ (async()=>{const ml=$('#ml');try{const st=await load();
+  const r=await (await fetch(BOX+'?k='+BOXR,{cache:'no-store'})).json();if(!r.ok)throw new Error('Buzón: '+(r.e||'error'));
+  const items=[];
+  for(const m of r.m){const z=st.zones.find(x=>x.c.box&&x.c.box.z===m.z);if(!z)continue;
+   try{const p=JSON.parse(dec.decode(await open(z.k,b64d(m.d))));items.push({ts:m.ts,z:z.c.zone,p})}catch(e){}}
+  items.sort((a,b)=>a.ts<b.ts?1:-1);
+  if(!items.length){ml.innerHTML='<p>No hay mensajes con foto o audio todavía. Los de solo texto también aparecen aquí cuando se envían desde la web nueva.</p>';return}
+  ml.innerHTML=items.map(it=>`<div class="card"><small>${esc(it.z)} · ${new Date(it.ts).toLocaleString('es-ES')}${it.p.n?' · '+esc(it.p.n):''}</small>${it.p.m?`<pre>${esc(it.p.m)}</pre>`:''}${it.p.i?`<img src="${it.p.i}">`:''}${it.p.a?`<audio controls src="${it.p.a}"></audio>`:''}</div>`).join('')
+ }catch(e){ml.innerHTML='<p class="msg err">'+esc(e.message)+'</p>'}})()}
+$('#ver').textContent='v6 sin PIN';
 $('#upd').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
  location.replace(location.pathname+'?v='+Date.now())};
 lock();
