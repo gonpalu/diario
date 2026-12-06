@@ -26,7 +26,7 @@ img,audio,video{max-width:100%;border-radius:8px}
 <p style="margin-top:1.5rem"><button class="sec" id="upd">🔄 Actualizar app</button><small id="ver"></small></p>
 <script>
 const $=s=>document.querySelector(s), enc=new TextEncoder(), dec=new TextDecoder();
-const REPO='gonpalu/flores', API='https://api.github.com/repos/'+REPO+'/contents/', SITE='https://gonpalu.github.io/flores/';
+const REPO='gonpalu/dalia', API='https://api.github.com/repos/'+REPO+'/contents/', SITE='https://gonpalu.github.io/dalia/';
 const b64e=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
@@ -111,7 +111,7 @@ function llaves(){
 function mensajes(){
  const q=n=>'https://mail.google.com/mail/u/0/#search/'+encodeURIComponent('from:submissions@formsubmit.co "'+n+'"');
  view(`<div class="card"><p>Los mensajes llegan a tu Gmail con asunto "Mensaje nuevo - nombre" y destacados.</p>${S.zones.map(z=>`<a href="${q(z.n)}" target="_blank"><button>Mensajes de ${esc(z.n)}</button></a>`).join('')}<a href="${q('Mensaje nuevo')}" target="_blank"><button class="sec">Todos</button></a><p><small>Aquí no se pueden leer porque Gmail no deja leer desde una app sin un permiso especial. Dile a Kit "léeme los mensajes de Lucía" y te los resume.</small></p><button class="sec" id="c">Volver</button></div>`);$('#c').onclick=home}
-$('#ver').textContent='v4 sin PIN';
+$('#ver').textContent='v5 sin PIN';
 $('#upd').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
  location.replace(location.pathname+'?v='+Date.now())};
 lock();
