@@ -95,12 +95,12 @@ async function list(){const b=$('#b');b.innerHTML='<p>Cargando…</p>';try{const
    if(e.t==='r'&&o.ids&&o.ids.includes(id)&&!read)read=e.ts;
    if(o.id===id){state=e.t==='x'?'x':e.t==='k'?'k':''}}return {read,state}};
  const fmt=t=>t?new Date(t).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
- const stat=(zn,it)=>{if(!V2)return '<small>Estado de lectura: disponible cuando se actualice el buzón.</small>';const i=info(zn,iid(it));
+ const stat=(zn,it)=>{if(!V2)return '';const i=info(zn,iid(it));const t=(i.state==='x'?'🗑️ La quitó de su página':'')+(i.state==='k'?'♥ La guardó':'');return t?'<small>'+t+'</small>':''};
    return '<small>'+(i.state==='x'?'🗑️ La quitó de su página':i.read?'👁️ Leída el '+fmt(i.read):'⚪ Sin leer')+(i.state==='k'?' · ♥ La guardó':'')+'</small>'};
  const ico=it=>it.type==='image'?'📷 ':it.type==='audio'?'🎙️ ':'';
  const row=(zn,it,extra)=>`<div class="card"><small>${it.ts?fmt(it.ts)+' · ':''}${ico(it)}</small><b>${esc(it.title||'')}</b>${it.body?`<pre style="white-space:pre-wrap">${esc((it.body||'').slice(0,160))}</pre>`:''}<div>${extra||''}</div></div>`;
  b.innerHTML=`<p><small>Web: <a href="${SITE}">${SITE}</a></small></p>`+st.zones.map((z,zi)=>{const zn=z.c.zone,items=z.c.items,arch=z.c.arch||[];
-  const head=`<h3>${esc(zn)} <a href="${SITE}#${encodeURIComponent(S.zones[zi].k)}" target="_blank" style="font-size:.8rem;font-weight:normal">Abrir su zona ↗</a></h3>`;
+  const head=`<h3>${esc(zn)} <a href="${SITE}?o=${Date.now()}#${encodeURIComponent(S.zones[zi].k)}" target="_blank" style="font-size:.8rem;font-weight:normal">Abrir su zona ↗</a></h3>`;
   if(!items.length&&!arch.length)return head+'<p><small>Sin entradas.</small></p>';
   const last=items[0];
   const lastHtml=last?`<small>Última entrada</small>`+row(zn,last,stat(zn,last)):'<p><small>Sin entradas activas.</small></p>';
@@ -110,7 +110,7 @@ async function list(){const b=$('#b');b.innerHTML='<p>Cargando…</p>';try{const
 }catch(e){b.innerHTML='<button class="sec" id="fx">Corregir token o llaves</button>';$('#fx').onclick=()=>{if(confirm('Se borran los datos de este móvil y se vuelven a escribir.')){localStorage.removeItem('dv2');S=null;lock()}};msg(e.message,'err')}}
 
 function editor(emb){
- const vw=emb?(h=>{$('#ed').innerHTML=h}):view;vw(`${emb?'':bar('Nueva entrada',1)}<div class="card"><h3 style="margin:0 0 .5rem">Escribir en la web</h3><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="7" placeholder="Lo que quieras contarles"></textarea><p><small>Puedes mandar texto, fotos y audio a la vez: todo se publica junto con un solo botón.</small></p><label>📷 Fotos (una o varias)<input id="ph" type="file" accept="image/*" multiple></label><img id="pv" hidden style="max-width:100%;border-radius:8px;margin:.3rem 0"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><p><small>¿Ya tienes un audio guardado? <input id="af" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></small></p><button id="p">Publicar</button><p id="m" class="msg"></p><small style="color:#aaa">v19</small></div>`);
+ const vw=emb?(h=>{$('#ed').innerHTML=h}):view;vw(`${emb?'':bar('Nueva entrada',1)}<div class="card"><h3 style="margin:0 0 .5rem">Escribir en la web</h3><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="7" placeholder="Lo que quieras contarles"></textarea><p><small>Puedes mandar texto, fotos y audio a la vez: todo se publica junto con un solo botón.</small></p><label>📷 Fotos (una o varias)<input id="ph" type="file" accept="image/*" multiple></label><img id="pv" hidden style="max-width:100%;border-radius:8px;margin:.3rem 0"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><p><small>¿Ya tienes un audio guardado? <input id="af" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></small></p><button id="p">Publicar</button><p id="m" class="msg"></p><small style="color:#aaa">v20</small></div>`);
  if($('#c'))$('#c').onclick=home;
  let RB=null,RC=null;
  $('#ph').onchange=()=>{const f=$('#ph').files[0];if(f){$('#pv').src=URL.createObjectURL(f);$('#pv').hidden=false}else $('#pv').hidden=true};
@@ -183,7 +183,7 @@ function mensajes(){
    const ra=$('#ra2');if(ra)ra.onclick=()=>{const L=rd();items.forEach(i=>L.add(i.id));wr(L);draw()}};
   draw()
  }catch(e){ml.innerHTML='<p class="msg err">'+esc(e.message)+'</p>'}})()}
-$('#ver').textContent='v19 sin PIN';
+$('#ver').textContent='v20 sin PIN';
 $('#upd').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
  location.replace(location.pathname+'?v='+Date.now())};
 lock();
