@@ -78,6 +78,9 @@ async function load(){const f=await gh('data.json');const meta=JSON.parse(dec.de
    zones.push(await newZone(S.zones[i].n,S.zones[i].k,{title:'Hola',intro:z0?z0.c.intro:'',mailbox:z0?z0.c.mailbox:undefined,box:bx}));added=true;continue}
   try{zones.push(await readZone(meta.zones[i],S.zones[i].k))}catch(e){bad.push(S.zones[i].n)}}
  if(bad.length)throw new Error((bad.length>1?'Las llaves de ':'La llave de ')+bad.join(', ')+(bad.length>1?' no abren su zona':' no abre su zona'));
+ const nz=zones.find(z=>z.c.zone==='Noemi');let mig=false;
+ if(nz&&nz.c.box&&nz.c.box.z==='martina'){try{const pr=await (await fetch(nz.c.box.u+'?z=noemi&w=abi37cpctwdcqkj9',{cache:'no-store'})).json();if(pr&&pr.ok){nz.c.box={u:nz.c.box.u,w:'abi37cpctwdcqkj9',z:'noemi'};mig=true}}catch(e){}}
+ if(mig&&!added){const st={sha:f.sha,zones};await saveAll(st,'Buzón propio');const f2=await gh('data.json');st.sha=f2.sha;return st}
  if(added){const st={sha:f.sha,zones};await saveAll(st,'Zona nueva');const f2=await gh('data.json');st.sha=f2.sha;return st}
  return {sha:f.sha,zones}}
 async function saveAll(st,note){const out=[];for(const z of st.zones)out.push(await sealZone(z));
@@ -107,7 +110,7 @@ async function list(){const b=$('#b');b.innerHTML='<p>Cargando…</p>';try{const
 }catch(e){b.innerHTML='<button class="sec" id="fx">Corregir token o llaves</button>';$('#fx').onclick=()=>{if(confirm('Se borran los datos de este móvil y se vuelven a escribir.')){localStorage.removeItem('dv2');S=null;lock()}};msg(e.message,'err')}}
 
 function editor(emb){
- const vw=emb?(h=>{$('#ed').innerHTML=h}):view;vw(`${emb?'':bar('Nueva entrada',1)}<div class="card"><h3 style="margin:0 0 .5rem">Escribir en la web</h3><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="7" placeholder="Lo que quieras contarles"></textarea><p><small>Puedes mandar texto, fotos y audio a la vez: todo se publica junto con un solo botón.</small></p><label>📷 Fotos (una o varias)<input id="ph" type="file" accept="image/*" multiple></label><img id="pv" hidden style="max-width:100%;border-radius:8px;margin:.3rem 0"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><p><small>¿Ya tienes un audio guardado? <input id="af" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></small></p><button id="p">Publicar</button><p id="m" class="msg"></p><small style="color:#aaa">v18</small></div>`);
+ const vw=emb?(h=>{$('#ed').innerHTML=h}):view;vw(`${emb?'':bar('Nueva entrada',1)}<div class="card"><h3 style="margin:0 0 .5rem">Escribir en la web</h3><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="7" placeholder="Lo que quieras contarles"></textarea><p><small>Puedes mandar texto, fotos y audio a la vez: todo se publica junto con un solo botón.</small></p><label>📷 Fotos (una o varias)<input id="ph" type="file" accept="image/*" multiple></label><img id="pv" hidden style="max-width:100%;border-radius:8px;margin:.3rem 0"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><p><small>¿Ya tienes un audio guardado? <input id="af" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></small></p><button id="p">Publicar</button><p id="m" class="msg"></p><small style="color:#aaa">v19</small></div>`);
  if($('#c'))$('#c').onclick=home;
  let RB=null,RC=null;
  $('#ph').onchange=()=>{const f=$('#ph').files[0];if(f){$('#pv').src=URL.createObjectURL(f);$('#pv').hidden=false}else $('#pv').hidden=true};
@@ -168,7 +171,7 @@ function mensajes(){
  (async()=>{const ml=$('#ml');try{const st=await load();
   const r=await (await fetch(BOX+'?k='+BOXR,{cache:'no-store'})).json();if(!r.ok)throw new Error('Buzón: '+(r.e||'error'));
   const items=[];
-  for(const m of r.m){for(const z of st.zones.filter(x=>x.c.box&&x.c.box.z===m.z)){
+  for(const m of r.m){for(const z of st.zones.filter(x=>x.c.box)){
    try{const p=JSON.parse(dec.decode(await open(z.k,b64d(m.d))));items.push({ts:m.ts,z:z.c.zone,p,id:p.u||(m.z+m.ts)});break}catch(e){}}}
   items.sort((a,b)=>a.ts<b.ts?1:-1);const vistos=new Set();for(let i=items.length-1;i>=0;i--){const u=items[i].p.u;if(!u)continue;if(vistos.has(u))items.splice(i,1);else vistos.add(u)}
   if(!items.length){ml.innerHTML='<p>No hay mensajes todavía.</p>';return}
@@ -180,7 +183,7 @@ function mensajes(){
    const ra=$('#ra2');if(ra)ra.onclick=()=>{const L=rd();items.forEach(i=>L.add(i.id));wr(L);draw()}};
   draw()
  }catch(e){ml.innerHTML='<p class="msg err">'+esc(e.message)+'</p>'}})()}
-$('#ver').textContent='v18 sin PIN';
+$('#ver').textContent='v19 sin PIN';
 $('#upd').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
  location.replace(location.pathname+'?v='+Date.now())};
 lock();
