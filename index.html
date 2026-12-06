@@ -16,6 +16,7 @@ nav{display:flex;gap:.4rem}nav button{margin:0}small{color:#666}pre{white-space:
 </style></head><body><main>
 <h1>📖 Diario</h1>
 <div id="v"></div>
+<p style="margin-top:1.5rem"><button class="sec" id="upd">🔄 Actualizar app</button><small id="ver"></small></p>
 <script>
 const $=s=>document.querySelector(s), enc=new TextEncoder(), dec=new TextDecoder();
 const REPO='gonpalu/flores', API='https://api.github.com/repos/'+REPO+'/contents/', SITE='https://gonpalu.github.io/flores/';
@@ -103,6 +104,8 @@ function llaves(){
 function mensajes(){
  const q=n=>'https://mail.google.com/mail/u/0/#search/'+encodeURIComponent('from:submissions@formsubmit.co "'+n+'"');
  view(`<div class="card"><p>Los mensajes llegan a tu Gmail con asunto "Mensaje nuevo - nombre" y destacados.</p>${S.zones.map(z=>`<a href="${q(z.n)}" target="_blank"><button>Mensajes de ${esc(z.n)}</button></a>`).join('')}<a href="${q('Mensaje nuevo')}" target="_blank"><button class="sec">Todos</button></a><p><small>Aquí no se pueden leer porque Gmail no deja leer desde una app sin un permiso especial. Dile a Kit "léeme los mensajes de Lucía" y te los resume.</small></p><button class="sec" id="c">Volver</button></div>`);$('#c').onclick=home}
+$('#ver').textContent='v3 sin PIN';
+$('#upd').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
+ location.replace(location.pathname+'?v='+Date.now())};
 lock();
-if('serviceWorker' in navigator){}
 </script></main></body></html>
