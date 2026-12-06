@@ -96,7 +96,6 @@ async function list(){const b=$('#b');b.innerHTML='<p>Cargando…</p>';try{const
    if(o.id===id){state=e.t==='x'?'x':e.t==='k'?'k':''}}return {read,state}};
  const fmt=t=>t?new Date(t).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
  const stat=(zn,it)=>{if(!V2)return '';const i=info(zn,iid(it));const t=(i.state==='x'?'🗑️ La quitó de su página':'')+(i.state==='k'?'♥ La guardó':'');return t?'<small>'+t+'</small>':''};
-   return '<small>'+(i.state==='x'?'🗑️ La quitó de su página':i.read?'👁️ Leída el '+fmt(i.read):'⚪ Sin leer')+(i.state==='k'?' · ♥ La guardó':'')+'</small>'};
  const ico=it=>it.type==='image'?'📷 ':it.type==='audio'?'🎙️ ':'';
  const row=(zn,it,extra)=>`<div class="card"><small>${it.ts?fmt(it.ts)+' · ':''}${ico(it)}</small><b>${esc(it.title||'')}</b>${it.body?`<pre style="white-space:pre-wrap">${esc((it.body||'').slice(0,160))}</pre>`:''}<div>${extra||''}</div></div>`;
  b.innerHTML=`<p><small>Web: <a href="${SITE}">${SITE}</a></small></p>`+st.zones.map((z,zi)=>{const zn=z.c.zone,items=z.c.items,arch=z.c.arch||[];
