@@ -87,7 +87,7 @@ async function list(){const b=$('#b');b.innerHTML='<p>Cargando…</p>';try{const
  b.querySelectorAll('.del').forEach(x=>x.onclick=async()=>{if(!confirm('¿Quitar esta entrada de la web?'))return;try{msg('Publicando…');const st=await load();st.zones[+x.dataset.z].c.items.splice(+x.dataset.i,1);await saveAll(st,'Actualizar');msg('Hecho','ok');list()}catch(e){msg(e.message,'err')}})
 }catch(e){b.innerHTML='<button class="sec" id="fx">Corregir token o llaves</button>';$('#fx').onclick=()=>{if(confirm('Se borran los datos de este móvil y se vuelven a escribir.')){localStorage.removeItem('dv2');S=null;lock()}};msg(e.message,'err')}}
 function editor(emb){
- const vw=emb?(h=>{$('#ed').innerHTML=h}):view;vw(`<div class="card"><h3 style="margin:0 0 .5rem">Escribir en la web</h3><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="7" placeholder="Lo que quieras contarles"></textarea><p><small>Puedes mandar texto, fotos y audio a la vez: todo se publica junto con un solo botón.</small></p><label>📷 Fotos (una o varias)<input id="ph" type="file" accept="image/*" multiple></label><img id="pv" hidden style="max-width:100%;border-radius:8px;margin:.3rem 0"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><p><small>¿Ya tienes un audio guardado? <input id="af" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></small></p><button id="p">Publicar</button>${emb?'':'<button class="sec" id="c">Cancelar</button>'}<p id="m" class="msg"></p><small style="color:#aaa">v14</small></div>`);
+ const vw=emb?(h=>{$('#ed').innerHTML=h}):view;vw(`<div class="card"><h3 style="margin:0 0 .5rem">Escribir en la web</h3><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="7" placeholder="Lo que quieras contarles"></textarea><p><small>Puedes mandar texto, fotos y audio a la vez: todo se publica junto con un solo botón.</small></p><label>📷 Fotos (una o varias)<input id="ph" type="file" accept="image/*" multiple></label><img id="pv" hidden style="max-width:100%;border-radius:8px;margin:.3rem 0"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><p><small>¿Ya tienes un audio guardado? <input id="af" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></small></p><button id="p">Publicar</button>${emb?'':'<button class="sec" id="c">Cancelar</button>'}<p id="m" class="msg"></p><small style="color:#aaa">v15</small></div>`);
  if($('#c'))$('#c').onclick=home;
  let RB=null,RC=null;
  $('#ph').onchange=()=>{const f=$('#ph').files[0];if(f){$('#pv').src=URL.createObjectURL(f);$('#pv').hidden=false}else $('#pv').hidden=true};
@@ -142,7 +142,7 @@ function llaves(){
 }
 function mensajes(){
  const q=n=>'https://mail.google.com/mail/u/0/#search/'+encodeURIComponent('from:submissions@formsubmit.co "'+n+'"');
- view(`<div style="display:flex;justify-content:flex-end;gap:.4rem"><button class="sec" id="c" style="width:auto;padding:.3rem .8rem;font-size:.85rem;margin:0">Volver</button><button class="sec" id="u2" style="width:auto;padding:.3rem .8rem;font-size:.85rem;margin:0">🔄 Actualizar</button></div><div id="ed"></div><div class="card"><b>Mensajes</b> <small id="cn"></small><div id="ml"><p>Cargando…</p></div><p><small>Las notificaciones por correo siguen llegando a tu Gmail (<a href="${q('Mensaje nuevo')}" target="_blank">ver</a>).</small></p></div>`);$('#c').onclick=home;$('#u2').onclick=mensajes;
+ view(`<div style="display:flex;justify-content:flex-end;gap:.4rem"><button class="sec" id="c" style="width:auto;min-height:44px;min-width:44px;padding:.4rem 1rem;font-size:.9rem;margin:0">Volver</button><button class="sec" id="u2" style="width:auto;min-height:44px;min-width:44px;padding:.4rem 1rem;font-size:.9rem;margin:0">🔄 Actualizar</button></div><div id="ed"></div><div class="card"><b>Mensajes</b> <small id="cn"></small><div id="ml"><p>Cargando…</p></div><p><small>Las notificaciones por correo siguen llegando a tu Gmail (<a href="${q('Mensaje nuevo')}" target="_blank">ver</a>).</small></p></div>`);$('#c').onclick=home;$('#u2').onclick=mensajes;
  editor(true);
  const RK='dleidos';const rd=()=>{try{return new Set(JSON.parse(localStorage.getItem(RK)||'[]'))}catch(e){return new Set()}};const wr=s=>localStorage.setItem(RK,JSON.stringify([...s].slice(-2000)));
  (async()=>{const ml=$('#ml');try{const st=await load();
@@ -160,7 +160,7 @@ function mensajes(){
    const ra=$('#ra2');if(ra)ra.onclick=()=>{const L=rd();items.forEach(i=>L.add(i.id));wr(L);draw()}};
   draw()
  }catch(e){ml.innerHTML='<p class="msg err">'+esc(e.message)+'</p>'}})()}
-$('#ver').textContent='v14 sin PIN';
+$('#ver').textContent='v15 sin PIN';
 $('#upd').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
  location.replace(location.pathname+'?v='+Date.now())};
 lock();
