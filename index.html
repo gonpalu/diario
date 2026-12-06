@@ -79,15 +79,15 @@ async function load(){const f=await gh('data.json');const meta=JSON.parse(dec.de
 async function saveAll(st,note){const out=[];for(const z of st.zones)out.push(await sealZone(z));
  await gh('data.json',{method:'PUT',body:JSON.stringify({message:note,content:btoa(JSON.stringify({v:2,zones:out})),sha:st.sha})})}
 function home(){
- view(`<nav><button id="n1">Nueva entrada</button><button class="sec" id="n2">Mensajes</button><button class="sec" id="n5">Bienvenida</button><button class="sec" id="n4">Llaves</button><button class="sec" id="n3">Salir</button></nav><div id="b"></div><p id="m" class="msg"></p>`);
- $('#n1').onclick=editor;$('#n2').onclick=mensajes;$('#n4').onclick=llaves;$('#n5').onclick=bienvenida;$('#n3').onclick=()=>{if(NOPIN){location.reload()}else{S=null;lock()}};list()
+ view(`<nav><button id="n1">Nueva entrada</button><button class="sec" id="n2">Mensajes</button><button class="sec" id="n5">Bienvenida</button><button class="sec" id="n4">Llaves</button></nav><div id="b"></div><p id="m" class="msg"></p>`);
+ $('#n1').onclick=editor;$('#n2').onclick=mensajes;$('#n4').onclick=llaves;$('#n5').onclick=bienvenida;list()
 }
 async function list(){const b=$('#b');b.innerHTML='<p>Cargando…</p>';try{const st=await load();
  b.innerHTML=`<p><small>Web: <a href="${SITE}">${SITE}</a></small></p>`+st.zones.map((z,zi)=>`<h3>${esc(z.c.zone)} <a href="${SITE}#${encodeURIComponent(S.zones[zi].k)}" target="_blank" style="font-size:.8rem;font-weight:normal">Abrir su zona ↗</a></h3>`+(z.c.items.map((it,i)=>`<div class="card"><b>${esc(it.title||'(sin título)')}</b> <small>${it.type}</small><pre>${esc((it.body||'').slice(0,160))}</pre><button class="del" data-z="${zi}" data-i="${i}">Quitar</button></div>`).join('')||'<p><small>Sin entradas.</small></p>')).join('');
  b.querySelectorAll('.del').forEach(x=>x.onclick=async()=>{if(!confirm('¿Quitar esta entrada de la web?'))return;try{msg('Publicando…');const st=await load();st.zones[+x.dataset.z].c.items.splice(+x.dataset.i,1);await saveAll(st,'Actualizar');msg('Hecho','ok');list()}catch(e){msg(e.message,'err')}})
 }catch(e){b.innerHTML='<button class="sec" id="fx">Corregir token o llaves</button>';$('#fx').onclick=()=>{if(confirm('Se borran los datos de este móvil y se vuelven a escribir.')){localStorage.removeItem('dv2');S=null;lock()}};msg(e.message,'err')}}
 function editor(emb){
- const vw=emb?(h=>{$('#ed').innerHTML=h}):view;vw(`<div class="card"><h3 style="margin:0 0 .5rem">Escribir en la web</h3><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="7" placeholder="Lo que quieras contarles"></textarea><p><small>Puedes mandar texto, fotos y audio a la vez: todo se publica junto con un solo botón.</small></p><label>📷 Fotos (una o varias)<input id="ph" type="file" accept="image/*" multiple></label><img id="pv" hidden style="max-width:100%;border-radius:8px;margin:.3rem 0"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><p><small>¿Ya tienes un audio guardado? <input id="af" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></small></p><button id="p">Publicar</button>${emb?'':'<button class="sec" id="c">Cancelar</button>'}<p id="m" class="msg"></p><small style="color:#aaa">v15</small></div>`);
+ const vw=emb?(h=>{$('#ed').innerHTML=h}):view;vw(`<div class="card"><h3 style="margin:0 0 .5rem">Escribir en la web</h3><p>Para quién:</p><select id="z">${S.zones.map((z,i)=>`<option value="${i}">${esc(z.n)}</option>`).join('')}</select><input id="t" placeholder="Título (opcional)"><textarea id="x" rows="7" placeholder="Lo que quieras contarles"></textarea><p><small>Puedes mandar texto, fotos y audio a la vez: todo se publica junto con un solo botón.</small></p><label>📷 Fotos (una o varias)<input id="ph" type="file" accept="image/*" multiple></label><img id="pv" hidden style="max-width:100%;border-radius:8px;margin:.3rem 0"><p><button type="button" class="sec" id="rc">🎙️ Grabar audio</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><p><small>¿Ya tienes un audio guardado? <input id="af" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></small></p><button id="p">Publicar</button>${emb?'':'<button class="sec" id="c">Cancelar</button>'}<p id="m" class="msg"></p><small style="color:#aaa">v16</small></div>`);
  if($('#c'))$('#c').onclick=home;
  let RB=null,RC=null;
  $('#ph').onchange=()=>{const f=$('#ph').files[0];if(f){$('#pv').src=URL.createObjectURL(f);$('#pv').hidden=false}else $('#pv').hidden=true};
@@ -160,7 +160,7 @@ function mensajes(){
    const ra=$('#ra2');if(ra)ra.onclick=()=>{const L=rd();items.forEach(i=>L.add(i.id));wr(L);draw()}};
   draw()
  }catch(e){ml.innerHTML='<p class="msg err">'+esc(e.message)+'</p>'}})()}
-$('#ver').textContent='v15 sin PIN';
+$('#ver').textContent='v16 sin PIN';
 $('#upd').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
  location.replace(location.pathname+'?v='+Date.now())};
 lock();
